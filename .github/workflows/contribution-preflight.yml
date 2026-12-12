@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
           ref: 2b229d932532f42a29e82afbfd8071a16a97e6e8
       - name: Verify contribution and baseline
