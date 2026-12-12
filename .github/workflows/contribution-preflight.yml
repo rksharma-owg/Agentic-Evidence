@@ -1,0 +1,56 @@
+name: Contribution preflight
+on:
+  push:
+    branches: [validation/doc-heading-anchors]
+permissions:
+  contents: read
+jobs:
+  lint-test:
+    name: lint + test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Determinism (DT-1) must hold across OSes; M1 relies on this matrix.
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 2b229d932532f42a29e82afbfd8071a16a97e6e8
+      - name: Verify contribution and baseline
+        shell: bash
+        run: |
+          printf "Contribution %s\n" "$(git rev-parse HEAD)"
+          printf "Baseline %s\n" "$(git log -1 --format=%P)"
+          test "$(git rev-parse HEAD)" = 2b229d932532f42a29e82afbfd8071a16a97e6e8
+          test "$(git log -1 --format=%P)" = 25b89e98cfe9331ddb0cce8e4a60b3bd888b4b7e
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install (locked)
+        run: uv sync --frozen
+      - name: Lint
+        run: make lint
+      - name: Test
+        run: make test
+  trufflehog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: 2b229d932532f42a29e82afbfd8071a16a97e6e8
+      - name: Verify contribution and baseline
+        shell: bash
+        run: |
+          printf "Contribution %s\n" "$(git rev-parse HEAD)"
+          printf "Baseline %s\n" "$(git log -1 --format=%P)"
+          test "$(git rev-parse HEAD)" = 2b229d932532f42a29e82afbfd8071a16a97e6e8
+          test "$(git log -1 --format=%P)" = 25b89e98cfe9331ddb0cce8e4a60b3bd888b4b7e
+      - uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          base: 25b89e98cfe9331ddb0cce8e4a60b3bd888b4b7e
+          head: 2b229d932532f42a29e82afbfd8071a16a97e6e8
+          extra_args: --results=verified,unknown
